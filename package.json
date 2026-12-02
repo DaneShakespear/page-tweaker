@@ -14,6 +14,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
+    "test:react": "electron scripts/react-preview-check.cjs",
     "package:mac": "electron-builder --mac dmg",
     "dmg:background": "swift scripts/dmg-background.swift",
     "smoke:ui": "node scripts/smoke-ui.cjs"
@@ -75,6 +76,8 @@
   },
   "devDependencies": {
     "electron": "^39.2.7",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
   }
 }

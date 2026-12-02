@@ -56,8 +56,7 @@ function targetsFor(request) {
 function rememberOriginal(element) {
   if (!originals.has(element)) originals.set(element, {
     inlineStyle: element.getAttribute('style'),
-    text: element.innerText,
-    html: element.innerHTML,
+    children: null,
     properties: Object.fromEntries(['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'background-color', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left'].map((property) => [property, element.style.getPropertyValue(property)]))
   });
   editedElements.add(element);
@@ -66,6 +65,8 @@ function rememberOriginal(element) {
 
 const allowedContentTags = new Set(['BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'CODE', 'SMALL', 'MARK', 'SUB', 'SUP']);
 function applySafeContent(element, content) {
+  const original = rememberOriginal(element);
+  if (original.children === null) original.children = [...element.childNodes];
   const template = document.createElement('template');
   template.innerHTML = content;
   [...template.content.querySelectorAll('*')].forEach((node) => {
@@ -75,13 +76,21 @@ function applySafeContent(element, content) {
   element.replaceChildren(template.content.cloneNode(true));
 }
 
+function restoreElement(element) {
+  const original = originals.get(element);
+  if (original.inlineStyle === null) element.removeAttribute('style');
+  else element.setAttribute('style', original.inlineStyle);
+  // Style resets must not recreate React-owned children or their event listeners.
+  if (original.children !== null) {
+    element.replaceChildren(...original.children);
+    original.children = null;
+  }
+}
+
 function restoreAllEdits() {
   editedElements.forEach((element) => {
     if (!element.isConnected) return;
-    const original = originals.get(element);
-    if (original.inlineStyle === null) element.removeAttribute('style');
-    else element.setAttribute('style', original.inlineStyle);
-    element.innerHTML = original.html;
+    restoreElement(element);
   });
 }
 
@@ -186,11 +195,7 @@ ipcRenderer.on('apply-edit', (_event, request) => {
         if (value) element.style.setProperty(request.property, value);
         else element.style.removeProperty(request.property);
       }
-      if (request.action === 'restore') {
-        if (original.inlineStyle === null) element.removeAttribute('style');
-        else element.setAttribute('style', original.inlineStyle);
-        element.innerHTML = original.html;
-      }
+      if (request.action === 'restore') restoreElement(element);
     });
     ipcRenderer.sendToHost('edit-result', { id: request.id, ok: true, count: targets.length });
   } catch (error) {
@@ -201,6 +206,9 @@ ipcRenderer.on('apply-edit', (_event, request) => {
 ipcRenderer.on('apply-session', (_event, request) => {
   try {
     if (request.reset) restoreAllEdits();
+    // Text restoration can bring nested targets back. Validate before reapplying edits.
+    const selectors = [...(request.styles || []), ...(request.texts || [])].map((edit) => edit.selector);
+    if (selectors.some((selector) => !document.querySelector(selector))) throw new Error('Some saved edits no longer match this page. Select the changed elements again or reload a clean preview.');
     let styleTargets = 0;
     (request.styles || []).forEach((edit) => document.querySelectorAll(edit.selector).forEach((element) => { styleTargets += 1; rememberOriginal(element); Object.entries(edit.changes).forEach(([property, value]) => element.style.setProperty(property, value)); }));
     let textTargets = 0;

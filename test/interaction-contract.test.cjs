@@ -101,7 +101,7 @@ test('formatted replacement content is safely previewed, exported, restored, and
   assert.match(bridge, /editableText: editableText\(element\)/);
   assert.match(bridge, /allowedContentTags/);
   assert.match(bridge, /function applySafeContent/);
-  assert.match(bridge, /element\.innerHTML = original\.html/);
+  assert.match(bridge, /element\.replaceChildren\(\.\.\.original\.children\)/);
   assert.match(bridge, /applySafeContent\(element, request\.text\)/);
   assert.match(renderer, /state\.originalTexts\.set\(scopedKey\(message\.selector\), message\.editableText\)/);
   assert.match(renderer, /\?\? message\.editableText/);

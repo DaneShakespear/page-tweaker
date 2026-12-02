@@ -6,9 +6,18 @@
 
 **Local development version:** `v0.4.0-dev.3`
 
+## Local React restoration repair — 2026-12-02
+
+- Reproduced the hydration failure in an isolated Electron window using server-rendered React 19.2.6: restoring saved text on document load before deliberately delayed hydration produces React's hydration mismatch. This confirms a failure mechanism, not the exact trigger of the original weekend incident.
+- Saved preview edits now pause on document load and in-page navigation. A **Restore preview edits** button lets the user restore after the page finishes initializing. No fixed timeout or framework-internal readiness guess is used. Breakpoint changes remain automatic once restoration is acknowledged. Clicking restore or editing before a page actually hydrates can still conflict with that page; this is not a universal React lifecycle detector.
+- Style resets retain child nodes. Text resets reattach the original nodes rather than rebuilding HTML, preserving their listeners and React references in the tested fixture.
+- Missing selectors and acknowledgement failures are visible, retain feedback, and offer retry. Handoff capture is blocked while restoration is pending/failed so its screenshot is not presented as matching saved preview evidence.
+- Verification: `npm test` passes 33/33. `npm run test:react` passes eight integration groups against the actual source shell/preload: delayed hydration, DOM/listener/React control retention, selected reset and breakpoint switching, guest reload and export payload/capture, same-document navigation, missing targets, timeout/retry, and bridge disconnect cleanup. The integration runner uses a temporary profile and a loopback fixture; it does not open the installed app or any client page. React and React DOM are pinned development-only test dependencies.
+- Remaining: exact original reconnect/resume event sequence, real-page acceptance, and packaged release verification. No package, installation, public release, live client page, or running installed session was changed. The installed build alignment item and broader backlog remain deferred. Operational issue `OHI-20261202-pagetweaker-react-preview` remains OPEN/MEDIUM pending installed-build acceptance; local mitigation is tested.
+
 ## Next app session: open fixes — 2026-12-02
 
-Dane requested deferring implementation to the next app work session. Canonical queue: Brain Vault `06-PROJECTS/Page-Tweaker.md`, dated 2026-12-02 section. No app code or release changed during this investigation.
+Dane originally deferred these items. A later request authorized the focused local repair above, without installation or release. Canonical queue: Brain Vault `06-PROJECTS/Page-Tweaker.md`, dated 2026-12-02 sections. The entries below retain the original observations; the repair section records current verification.
 
 - [ ] **PT-20261202-01: React preview compatibility.** Installed `v0.4.0-dev.1` displayed a hydration error overlay on `http://127.0.0.1:4188/history-of-mobile-advertising`. The mismatch included preview typography and caption changes. Dismiss exposed the page and left the existing handoff available. Exact trigger is unconfirmed; do not treat dismissal as a fix or assume a fixed delay solves hydration. Reproduce against installed and current builds with active style/text edits, reload/navigation, delayed hydration, and development-server reconnect/resume before choosing a repair. Operational issue: `OHI-20261202-pagetweaker-react-preview`, OPEN/MEDIUM.
 - [ ] **PT-20261202-02: Preserve DOM during style resets.** `src/page-preload.cjs` restores `innerHTML` even for style-only targets in `restoreAllEdits` and the `restore` action. Separate style and text restoration; verify child nodes/listeners and page controls survive resets and breakpoint switches. This is a code-review risk, not a proven cause of the reported error.

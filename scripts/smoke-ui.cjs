@@ -144,6 +144,8 @@ async function connect() {
     await poll(() => evaluate(`document.querySelector('#page').executeJavaScript("getComputedStyle(document.querySelector('h1')).fontSize")`).then((size) => size === '31px'));
     await evaluate(`document.querySelector('#back').click()`);
     await poll(() => evaluate(`document.querySelector('#page').getURL() === ${JSON.stringify(pathToFileURL(fixture).href)}`));
+    await poll(() => evaluate(`!document.querySelector('#restorePreview').hidden`));
+    await evaluate(`document.querySelector('#restorePreview').click()`);
     await poll(() => evaluate(`document.querySelector('#page').executeJavaScript("getComputedStyle(document.querySelector('h1')).fontSize")`).then((size) => size === '30px'));
     assert.equal(await evaluate(`document.querySelector('#page').executeJavaScript("getComputedStyle(document.querySelector('h1')).color")`), 'rgb(0, 255, 0)');
     process.stdout.write('Browser Back navigation, multi-page isolation, and restoration passed.\n');
