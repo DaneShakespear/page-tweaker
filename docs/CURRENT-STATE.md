@@ -6,6 +6,19 @@
 
 **Local development version:** `v0.4.0-dev.3`
 
+## Next app session: open fixes — 2026-12-02
+
+Dane requested deferring implementation to the next app work session. Canonical queue: Brain Vault `06-PROJECTS/Page-Tweaker.md`, dated 2026-12-02 section. No app code or release changed during this investigation.
+
+- [ ] **PT-20261202-01: React preview compatibility.** Installed `v0.4.0-dev.1` displayed a hydration error overlay on `http://127.0.0.1:4188/history-of-mobile-advertising`. The mismatch included preview typography and caption changes. Dismiss exposed the page and left the existing handoff available. Exact trigger is unconfirmed; do not treat dismissal as a fix or assume a fixed delay solves hydration. Reproduce against installed and current builds with active style/text edits, reload/navigation, delayed hydration, and development-server reconnect/resume before choosing a repair. Operational issue: `OHI-20261202-pagetweaker-react-preview`, OPEN/MEDIUM.
+- [ ] **PT-20261202-02: Preserve DOM during style resets.** `src/page-preload.cjs` restores `innerHTML` even for style-only targets in `restoreAllEdits` and the `restore` action. Separate style and text restoration; verify child nodes/listeners and page controls survive resets and breakpoint switches. This is a code-review risk, not a proven cause of the reported error.
+- [ ] **PT-20261202-03: Report restoration failures.** `src/renderer.js` suppresses some `applyCurrentBreakpoint` failures on load/in-page navigation and can still report the page loaded. Show an actionable failure state and test recovery.
+- [ ] **PT-20261202-04: Reconcile installed build.** The running installed app reports `v0.4.0-dev.1`; this repository records tested `v0.4.0-dev.3`. Confirm which local artifact to install when testing next; preserve the active session. No evidence yet that dev.3 fixes this incident.
+
+Acceptance: React regression coverage with active edits across the lifecycle above; no hydration overlay caused by preview restoration; working controls and retained child DOM through style-only resets; accurate preview/export; visible restoration failures; appropriate contract and packaged UI verification. Preserve/export feedback before a clean reload, which intentionally clears work. The local HTTP endpoint was unreachable during diagnosis, so the incident was observed but not reproduced from a fresh load.
+
+Existing follow-ups remain: representative bookmarklet/browser workflow checks, complex real-image merge seam quality, and release validation before any new public download. `PROJECT-COMPASS.md` has stale version statements to reconcile during release preparation. Signing/notarization is an accepted distribution limitation, not newly approved implementation scope.
+
 ## Image workspace drop and zoom — 2026-10-02
 
 - Dropping a file on the main Image workspace opens it as a new source image through the normal source-opening flow. The separate sidebar return target continues to accept completed AI renderings for merge.
