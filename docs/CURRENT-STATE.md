@@ -1,10 +1,20 @@
 # AI PagePolish by PageTweaker Current State
 
-**Last verified:** 2026-10-02
+**Last verified:** 2026-12-02
 **Current release:** `v0.3.0`  
 **Release:** <https://github.com/DaneShakespear/page-tweaker/releases/tag/v0.3.0>
 
 **Local development version:** `v0.4.0-dev.3`
+
+## Isolated packaged recovery verification — 2026-12-02
+
+- Built a separate local `.app` at `out/react-recovery-package/mac-arm64/AI PagePolish by PageTweaker.app` using `npx electron-builder --mac dir --arm64 --config.directories.output=out/react-recovery-package --config.electronDist=node_modules/electron/dist --publish never`. No installation, DMG/public release, deployment, or client-page changes. Existing `dist/` and the running installed app were preserved.
+- Actual packaged shell, main process and preload pass **11 React integration groups**, including saved-edit reload, fixture server outage/reconnect, isolated renderer freeze/resume, and server replacement while frozen followed by resume/reload. Active saved feedback survives; hydration is clean before explicit restoration; DOM/listeners, error/retry states and breakpoint behavior pass. Source mode also passes all 11 groups; `npm test` passes 33/33.
+- The packaged app created a real handoff ZIP, inspected for saved text/style evidence and annotated PNG entries, then archived under `out/react-recovery-evidence/`. Its generated test ZIP was moved from Downloads; unrelated files were untouched. The fixture reconnect watcher triggers a full reload when its loopback server returns or changes epoch. This models a reconnect/reload path, not every framework's hot-reload implementation.
+- Screenshot review caught toolbar crowding at 980 CSS pixels. Moved Restore preview edits beside the status message in the footer, allowed the address field to shrink, rebuilt, and verified no document overflow and visible toolbar/footer controls. Final screenshot: `out/react-recovery-evidence/packaged-paused-980.png`.
+- `codesign --verify --deep --strict` passes outside the restricted shell sandbox. ASAR SHA-256: `c4ca42f3dc0cb076ee18aa49769610d97ce3c541541bd7929746d5d780ce1527`. The test compares SHA-256 for six packaged source files, including CSS, against the checkout. Runtime: Electron 39.8.10; fixture: React 19.2.6. Machine-readable evidence: `out/react-recovery-evidence/packaged-check.json` and `source-check.json`. Signature verification inside the sandbox produced a false negative; the same artifact passed direct verification with appropriate process access and needed no signing repair.
+- Reproduce packaged checks with `PAGE_TWEAKER_TEST_APP="/absolute/path/to/test.app" npm run test:react`. Test-driver startup now waits for the exact packaged shell and initialized renderer; reports overwrite stale success with failure when a check fails. The driver uses a temporary app profile and loopback fixture, then terminates only its own process.
+- **Exact remaining gate / next owner:** the isolated build and recovery request is verified. The installed app remains the earlier build with its live feedback session; replacing it was explicitly excluded. Dane owns timing/authorization of that replacement after preserving work; Codex owns installed-build/original-page acceptance afterward. Physical Mac sleep and the exact original weekend event chain remain untested; only the disposable guest renderer was frozen/resumed. Full broad release smoke and any public release remain separate work. `OHI-20261202-pagetweaker-react-preview` stays OPEN/MEDIUM until installed acceptance. Broader refactors remain deferred.
 
 ## Local React restoration repair — 2026-12-02
 

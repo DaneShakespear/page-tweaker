@@ -16,7 +16,6 @@
     <button id="back" class="icon" title="Go back to the previous page" aria-label="Go back to the previous page" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
     <button id="reload" class="icon" title="Reload this page and start with a clean session" aria-label="Reload this page and start with a clean session">↻</button>
     <input id="address" aria-label="Web address, HTML file path, or image path" placeholder="Type apple.com, paste a URL, or open an HTML or image file">
-    <button id="restorePreview" hidden title="Wait for the page to finish loading, then restore saved preview edits">Restore preview edits</button>
     <button id="file" class="icon" title="Choose an HTML file, image, or Safari web link" aria-label="Choose a file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2h6.5A2.5 2.5 0 0 1 21 8.5v8A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"></path></svg></button>
     <button id="clearPage" class="icon" title="Close this page and clear all feedback" aria-label="Close this page and clear all feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6m0-6-6 6"></path></svg></button>
     <button class="primary" id="export" title="Create a complete handoff file for your AI session">Create handoff</button>
@@ -170,7 +169,7 @@
     </aside>
   </main>
   <section id="selectorBar" hidden><span id="selectorPath"></span><div id="scopeChoices"></div><strong id="scopeSummary"></strong></section>
-  <footer id="status">Preview-only changes. Your source is never modified.</footer>
+  <footer><span id="status">Preview-only changes. Your source is never modified.</span><button id="restorePreview" hidden title="Wait for the page to finish loading, then restore saved preview edits">Restore preview edits</button></footer>
   <script src="browser-utils.js"></script><script src="image-iteration.js"></script><script src="image-workspace.js"></script><script src="renderer.js"></script>
 </body>
 </html>
