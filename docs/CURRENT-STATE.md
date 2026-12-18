@@ -1,10 +1,19 @@
 # AI PagePolish by PageTweaker Current State
 
-**Last verified:** 2026-12-02
+**Last verified:** 2026-12-17
 **Current release:** `v0.3.0`  
 **Release:** <https://github.com/DaneShakespear/page-tweaker/releases/tag/v0.3.0>
 
 **Local development version:** `v0.4.0-dev.3`
+
+## Installed update and original-page acceptance — 2026-12-17
+
+- Dane explicitly authorized preserving feedback, installing the tested build and verifying the original page. Native UI inspection found the old installed `v0.4.0-dev.1` app empty (`about:blank`, no active Handoff), so there was no live edit session to export. Copied and SHA-256 verified all **81** saved feedback files from `Downloads/AI PagePolish by PageTweaker Handoffs` to `out/install-backup-2026-12-17/saved-feedback/`; final verification confirms every original and backup remains unchanged. Earlier unsaved edits cannot be recovered from an already empty app; the November 25 original-page handoff ZIPs are preserved.
+- Installed the exact tested artifact at `/Applications/AI PagePolish by PageTweaker.app`. ASAR SHA-256 remains `c4ca42f3dc0cb076ee18aa49769610d97ce3c541541bd7929746d5d780ce1527`; strict signature passes, and native UI now reports `v0.4.0-dev.3`. Previous app retained for rollback at `/Applications/.PageTweaker-before-2026-12-17.app`. Browser profile was not changed. Installation/backup receipts are under `out/install-backup-2026-12-17/`.
+- Restarted the documented local preview with `npm run dev -- --hostname 127.0.0.1 --port 4188` from `/Users/daneshakespear/Workspace/Kre8Media/website/website-redesign-2026`. Original URL `http://127.0.0.1:4188/history-of-mobile-advertising` renders in the installed app without the hydration overlay. Image enlargement and close work. A temporary exact-element eyebrow text marker and 23px font edit survived navigation to `/kre8-in-action` and Back; explicit restoration returned both edits. A real handoff ZIP was inspected for the text and 23px style evidence and archived in the backup folder.
+- Stopped/restarted only the owned local preview server while those edits were active. The original page reloaded cleanly, paused saved edits, and restored the marker and 23px setting after choosing Restore preview edits, without the error overlay. Removed verification changes, reselected to confirm original text/22px, and performed a final clean same-URL load. App is left open on the original page; loopback preview server remains running. No website source or production/client page was changed; the redesign Git worktree remained clean.
+- `OHI-20261202-pagetweaker-react-preview` is **MITIGATED/LOW** after installed original-page navigation/reconnect acceptance. Physical Mac sleep and the exact original weekend sequence remain untested; next check is normal-use wake/reconnect on this installed build. No further installation or original-page test step remains within this request.
+- Minor newly observed issue **PT-20261217-01 / OHI-20261217-pagetweaker-reset-display-state (OPEN/LOW):** after reselecting an edited element restored through navigation/reconnect, Reset active selector correctly restored DOM text and 22px size, but the Inspector slider continued showing 23 until the target was selected again. Workaround: reselect the element. Defer the computed-value UI refresh fix to the next app coding session; preserve the tested installed binary. This did not prevent original-page acceptance.
 
 ## Isolated packaged recovery verification — 2026-12-02
 
