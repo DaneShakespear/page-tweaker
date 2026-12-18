@@ -167,7 +167,7 @@ test('reset controls have explicit property labels and native context copy is av
   assert.match(html, />Reset font size</);
   assert.match(html, />Reset text color</);
   assert.match(main, /role: 'copy'/);
-  assert.match(renderer, /setOneControl\(property, state\.selected\.style\)/);
+  assert.match(renderer, /setOneControl\(property, result\.style\)/);
 });
 
 test('breakpoint controls use standard device SVGs and handoff images include page context', () => {

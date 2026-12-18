@@ -4,7 +4,16 @@
 **Current release:** `v0.3.0`  
 **Release:** <https://github.com/DaneShakespear/page-tweaker/releases/tag/v0.3.0>
 
-**Local development version:** `v0.4.0-dev.3`
+**Local development version:** `v0.4.0-dev.4`
+
+## Reset Inspector readback fixed and installed — 2026-12-17
+
+- Fixed `PT-20261217-01` / `OHI-20261217-pagetweaker-reset-display-state`. Reset acknowledgements now include computed style and readable text from the actual restored element. Whole-selector and individual-property reset controls use that response, update the cached selection, and ignore replies for a different selected target. Reset no longer displays the edited snapshot after the DOM has returned to its original value.
+- Regression first failed on the old code: DOM font size 22px, slider 25 after reselecting the edited target and resetting. It now passes immediately without reselection. Coverage includes whole-selector reset, property reset preserving an unrelated color edit, current replacement-text readback, and a repeated selector whose first and inspected targets have different original sizes (18px/24px); the Inspector correctly reads the inspected target's 24px.
+- Verification: 33/33 contract tests and 12 integration groups pass in source and packaged modes, retaining the hydration/reload/reconnect/freeze-resume/DOM-identity/export/error-retry coverage. Packaged startup gets a separate 30-second deadline and reports early process exits rather than failing silently at five seconds. Evidence is isolated under `out/reset-slider-evidence/`.
+- Built and installed `v0.4.0-dev.4` from `out/reset-slider-package/mac-arm64/AI PagePolish by PageTweaker.app`. Strict signature passes. Installed ASAR SHA-256: `057b2121a58b49216dacdcd4c48eb338787b8baefa6ed429d5ac0cdb9c1bd201`. Previous dev.3 app retained for rollback at `/Applications/.PageTweaker-before-slider-dev4.app`; browser profile unchanged. Exported the existing session before quitting (zero pending style/text/note/markup items), copied and hash-verified all 82 saved files to `out/reset-slider-install-2026-12-17/saved-feedback`, and reverified the originals after installation.
+- Native installed-app acceptance on the original `http://127.0.0.1:4188/history-of-mobile-advertising`: baseline 22px, increment to 23px, reselect the edited paragraph, whole-selector reset immediately displays 22px. Repeated with Reset font size: immediately displays 22px, no post-reset reselection. Temporary changes removed; page left open at original values. Installation and acceptance receipt: `out/reset-slider-install-2026-12-17/installation.json`.
+- Stale-slider issue is **RESOLVED/LOW**; no workaround or required work remains for this fix. Hydration issue `OHI-20261202-pagetweaker-react-preview` remains MITIGATED/LOW with its existing normal-use wake/reconnect monitoring; physical Mac sleep was not exercised. No public release or client-source changes.
 
 ## Installed update and original-page acceptance — 2026-12-17
 

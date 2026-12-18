@@ -114,6 +114,27 @@ function editableText(element) {
   return (copy.textContent || '').trim().slice(0, 10000);
 }
 
+function readComputedStyle(element) {
+  const style = getComputedStyle(element);
+  return {
+    fontSize: style.fontSize,
+    fontFamily: style.fontFamily,
+    fontWeight: style.fontWeight,
+    lineHeight: style.lineHeight === 'normal' ? '1.2' : String(parseFloat(style.lineHeight) / parseFloat(style.fontSize)),
+    letterSpacing: style.letterSpacing === 'normal' ? '0' : style.letterSpacing,
+    color: style.color,
+    backgroundColor: style.backgroundColor,
+    marginTop: style.marginTop,
+    marginRight: style.marginRight,
+    marginBottom: style.marginBottom,
+    marginLeft: style.marginLeft,
+    paddingTop: style.paddingTop,
+    paddingRight: style.paddingRight,
+    paddingBottom: style.paddingBottom,
+    paddingLeft: style.paddingLeft
+  };
+}
+
 function positionSelected() {
   if (!selectedElement) return;
   const box = selectedElement.getBoundingClientRect();
@@ -144,7 +165,6 @@ document.addEventListener('click', (event) => {
   const targetId = `target-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   element.setAttribute('data-page-tweaker-target', targetId);
   const box = element.getBoundingClientRect();
-  const style = getComputedStyle(element);
   const properties = ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'background-color', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
   ipcRenderer.sendToHost('element-selected', {
     selector: locator(element),
@@ -157,23 +177,7 @@ document.addEventListener('click', (event) => {
     inlineStyle: element.getAttribute('style'),
     inlineProperties: Object.fromEntries(properties.map((property) => [property, element.style.getPropertyValue(property)])),
     box: { x: box.x, y: box.y, width: box.width, height: box.height },
-    style: {
-      fontSize: style.fontSize,
-      fontFamily: style.fontFamily,
-      fontWeight: style.fontWeight,
-      lineHeight: style.lineHeight === 'normal' ? '1.2' : String(parseFloat(style.lineHeight) / parseFloat(style.fontSize)),
-      letterSpacing: style.letterSpacing === 'normal' ? '0' : style.letterSpacing,
-      color: style.color,
-      backgroundColor: style.backgroundColor,
-      marginTop: style.marginTop,
-      marginRight: style.marginRight,
-      marginBottom: style.marginBottom,
-      marginLeft: style.marginLeft,
-      paddingTop: style.paddingTop,
-      paddingRight: style.paddingRight,
-      paddingBottom: style.paddingBottom,
-      paddingLeft: style.paddingLeft
-    }
+    style: readComputedStyle(element)
   });
 }, true);
 
@@ -197,7 +201,9 @@ ipcRenderer.on('apply-edit', (_event, request) => {
       }
       if (request.action === 'restore') restoreElement(element);
     });
-    ipcRenderer.sendToHost('edit-result', { id: request.id, ok: true, count: targets.length });
+    const target = targets.find((element) => element.dataset.pageTweakerTarget === request.targetId) || targets[0];
+    const resetValues = request.action === 'restore' || request.action === 'reset-property' ? { style: readComputedStyle(target), editableText: editableText(target) } : {};
+    ipcRenderer.sendToHost('edit-result', { id: request.id, ok: true, count: targets.length, targetId: request.targetId, ...resetValues });
   } catch (error) {
     ipcRenderer.sendToHost('edit-result', { id: request.id, ok: false, message: error.message });
   }

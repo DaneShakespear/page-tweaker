@@ -14,7 +14,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pagetweaker-react-'));
 app.setPath('userData', profile);
 const baseline = process.argv.includes('--reproduce-unsafe-restore');
 const packagedApp = process.env.PAGE_TWEAKER_TEST_APP;
-const evidenceDir = path.resolve(root, 'out/react-recovery-evidence');
+const evidenceDir = path.resolve(process.env.PAGE_TWEAKER_EVIDENCE_DIR || path.join(root, 'out/react-recovery-evidence'));
 const sockets = [];
 const evidence = [];
 let child;
@@ -47,7 +47,7 @@ function browserBundle(entry) {
 }
 const bundle = browserBundle(path.join(__dirname, 'fixtures/react-client.cjs'));
 const markup = renderToString(React.createElement('section', { id: 'target' }, React.createElement('button', { id: 'counter' }, 'Count 0')));
-const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="root">${markup}</div><script>${bundle}</script><script>
+const html = `<!doctype html><html><head><meta charset="utf-8"><style>#target{font-size:22px;color:rgb(12,34,56);padding-left:7px}</style></head><body><div id="root">${markup}</div><script>${bundle}</script><script>
 window.errors=[]; window.hydrated=false; window.serverEpoch=__SERVER_EPOCH__;
 window.watchForReconnect=()=>{let offline=false;const timer=setInterval(async()=>{try{const response=await fetch('/health',{cache:'no-store'});const epoch=await response.json();if(offline||epoch!==window.serverEpoch){clearInterval(timer);location.reload();}}catch{offline=true;window.connectionState='offline';}},100);};
 window.startHydration=()=>{
@@ -59,7 +59,7 @@ window.startHydration=()=>{
 let serverEpoch = 0;
 const server = http.createServer((req, res) => { if (req.url === '/health') { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify(serverEpoch)); } res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(html.replace('__SERVER_EPOCH__', String(serverEpoch))); });
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function poll(check) { for (let i = 0; i < 100; i++) { const value = await check(); if (value) return value; await delay(50); } throw new Error('Timed out waiting for React preview state'); }
+async function poll(check, timeout = 15000) { const deadline = Date.now() + timeout; while (Date.now() < deadline) { const value = await check(); if (value) return value; await delay(50); } throw new Error('Timed out waiting for React preview state'); }
 
 app.whenReady().then(async () => {
   let window;
@@ -71,8 +71,10 @@ app.whenReady().then(async () => {
     const artifact = {};
     if (packagedApp) {
       const childProfile = path.join(profile, 'packaged'); fs.mkdirSync(childProfile);
-      child = spawn(path.join(packagedApp, 'Contents/MacOS/AI PagePolish by PageTweaker'), ['--remote-debugging-port=0', `--user-data-dir=${childProfile}`], { stdio: 'ignore' });
-      debugPort = await poll(() => { const portFile = path.join(childProfile, 'DevToolsActivePort'); return fs.existsSync(portFile) ? Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]) : null; });
+      let startupErrors = '';
+      child = spawn(path.join(packagedApp, 'Contents/MacOS/AI PagePolish by PageTweaker'), ['--remote-debugging-port=0', `--user-data-dir=${childProfile}`], { stdio: ['ignore', 'ignore', 'pipe'] });
+      child.stderr.on('data', data => { startupErrors = (startupErrors + data).slice(-2000); });
+      debugPort = await poll(() => { if (child.exitCode !== null || child.signalCode !== null) throw new Error(`Packaged test app exited before debugger startup: ${startupErrors}`); const portFile = path.join(childProfile, 'DevToolsActivePort'); return fs.existsSync(portFile) ? Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]) : null; }, 30000);
       ({ evaluate, command: shellCommand } = await connectTarget(debugPort, item => item.type === 'page' && item.url.includes('/src/index.html')));
       const shellPath = path.join(packagedApp, 'Contents/Resources/app.asar/src/index.html');
       await poll(() => evaluate(`decodeURIComponent(location.pathname)===${JSON.stringify(shellPath)}`).catch(() => false));
@@ -147,6 +149,40 @@ app.whenReady().then(async () => {
     await poll(() => guest(`document.querySelector('#counter').textContent==='Count 2'`));
     assert.equal(await guest('window.nativeClicks'), 2);
     console.log('PASS: selected reset and breakpoint switching retain working React controls.');
+
+    // Reselect an already edited target: reset must not reuse its edited selection snapshot.
+    await guest(`document.querySelector('#target').click();true`);
+    await poll(() => evaluate(`state.selected?.style.fontSize==='25px'`));
+    await evaluate(`resetSelected()`);
+    assert.equal(await guest(`getComputedStyle(document.querySelector('#target')).fontSize`), '22px');
+    assert.equal(await evaluate(`document.querySelector('[data-style="font-size"]').value`), '22', 'Whole-selector reset must immediately show the actual restored font size');
+    assert.equal(await evaluate(`document.querySelector('#text').value`), await guest(`document.querySelector('#target').textContent`));
+    await evaluate(`(() => { const size=document.querySelector('[data-style="font-size"]');size.value='26';size.dispatchEvent(new Event('input',{bubbles:true}));const color=document.querySelector('[data-style="color"]');color.value='#ff0000';color.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await poll(() => guest(`getComputedStyle(document.querySelector('#target')).fontSize==='26px' && getComputedStyle(document.querySelector('#target')).color==='rgb(255, 0, 0)'`));
+    await guest(`document.querySelector('#target').click();true`);
+    await poll(() => evaluate(`state.selected?.style.fontSize==='26px'`));
+    await evaluate(`document.querySelector('[data-reset-style="font-size"]').click()`);
+    await poll(() => evaluate(`status.textContent.startsWith('Reset only font-size')`));
+    assert.equal(await evaluate(`document.querySelector('[data-style="font-size"]').value`), '22', 'Single-property reset must immediately show the actual restored size');
+    assert.equal(await evaluate(`document.querySelector('[data-style="color"]').value`), '#ff0000');
+    assert.equal(await guest(`getComputedStyle(document.querySelector('#target')).color`), 'rgb(255, 0, 0)');
+    assert.equal(await evaluate(`document.querySelector('[data-reset-style="color"]').classList.contains('modified')`), true);
+    await evaluate(`resetSelected()`);
+    assert.equal(await evaluate(`document.querySelector('[data-hex-for="color"]').value`), '#0c2238');
+    await guest(`document.body.insertAdjacentHTML('beforeend','<p class="reset-sample" id="reset-first" style="font-size:18px">First</p><p class="reset-sample" id="reset-second" style="font-size:24px">Second</p>');document.querySelector('#reset-second').click();true`);
+    await poll(() => evaluate(`state.selected?.selector==='#reset-second'`));
+    await evaluate(`setScope(state.selected.scopes.find(scope=>scope.selector==='.reset-sample'));const size=document.querySelector('[data-style="font-size"]');size.value='26';size.dispatchEvent(new Event('input',{bubbles:true}));`);
+    await poll(() => guest(`getComputedStyle(document.querySelector('#reset-first')).fontSize==='26px'`));
+    await guest(`document.querySelector('#reset-second').click();true`);
+    await poll(() => evaluate(`state.selected?.style.fontSize==='26px'`));
+    await evaluate(`setScope(state.selected.scopes.find(scope=>scope.selector==='.reset-sample'));document.querySelector('[data-reset-style="font-size"]').click()`);
+    await poll(() => evaluate(`status.textContent.startsWith('Reset only font-size')`));
+    assert.equal(await evaluate(`document.querySelector('[data-style="font-size"]').value`), '24', 'Repeated scope must read the inspected target, not the first matching node');
+    assert.deepEqual(await guest(`[...document.querySelectorAll('.reset-sample')].map(element=>getComputedStyle(element).fontSize)`), ['18px','24px']);
+    await evaluate(`state.cssTweaks.delete(scopedKey(state.scope.key))`);
+    await guest(`document.querySelectorAll('.reset-sample').forEach(element=>element.remove());true`);
+    await evaluate(`state.cssTweaks.set(scopedKey('exact:#target'),{'font-size':'25px'});applyCurrentBreakpoint()`);
+    console.log('PASS: whole-selector and property reset readbacks match restored DOM without reselection and preserve unrelated edits.');
 
     // Reload the guest directly, retaining the shell's saved edits as a dev reload would.
     await evaluate(`state.textChanges.set(scopedKey('#counter'),'Saved after reload');page.reload()`);
@@ -256,7 +292,7 @@ app.whenReady().then(async () => {
     assert.equal(await evaluate('previewRestorePending'), false);
     console.log('PASS: a disconnected bridge reports failure without leaking a pending request.');
     fs.mkdirSync(evidenceDir, { recursive: true });
-    fs.writeFileSync(path.join(evidenceDir, packagedApp ? 'packaged-check.json' : 'source-check.json'), JSON.stringify({ passed: true, checkedAt: new Date().toISOString(), packagedApp: packagedApp || null, artifact, fixtureReact: React.version, checkGroups: 11, lifecycleChecks: evidence, physicalMacSleepTested: false }, null, 2));
+    fs.writeFileSync(path.join(evidenceDir, packagedApp ? 'packaged-check.json' : 'source-check.json'), JSON.stringify({ passed: true, checkedAt: new Date().toISOString(), packagedApp: packagedApp || null, artifact, fixtureReact: React.version, checkGroups: 12, lifecycleChecks: evidence, physicalMacSleepTested: false }, null, 2));
   } catch (error) { console.error(error); fs.mkdirSync(evidenceDir, { recursive: true }); fs.writeFileSync(path.join(evidenceDir, packagedApp ? 'packaged-check.json' : 'source-check.json'), JSON.stringify({ passed: false, checkedAt: new Date().toISOString(), error: error.message }, null, 2)); process.exitCode = 1; }
   finally { for (const socket of sockets) socket.close(); window?.destroy(); if (child && child.exitCode === null && child.signalCode === null) { const exited = new Promise(resolve => child.once('exit', resolve)); child.kill('SIGTERM'); await exited; } if (server.listening) await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); app.quit(); }
 });
